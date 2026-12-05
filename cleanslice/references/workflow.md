@@ -17,6 +17,7 @@ Use the project's target database for persistence tests; do not default to SQLit
 | "New project", "Start from scratch" | Full four stages, starting from setup |
 | "Add feature", "Implement", "Create" | Full four stages |
 | "Fix bug", "Error", "Not working" | Bug fix workflow (see below) |
+| "Refactor", "Restructure", "Clean up", "Reorganize" | Refactor workflow — `references/refactor.md` (audit → move table in PLAN.md → one slice per commit → check + typecheck + tests; no behaviour change) |
 | "How do I...", "What is..." | Answer directly, no staging needed |
 
 ---

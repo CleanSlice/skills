@@ -23,6 +23,8 @@ CleanSlice organizes code into **vertical slices** — self-contained feature mo
 | Route/page files | PLURAL: `/users`, `users.vue` |
 | DTO file name | camelCase: `createUser.dto.ts` |
 | Data access layer | Gateway for database access; Repository for independent adapters |
+| `data/` layout | Flat `{slice}.gateway.ts` + `{slice}.mapper.ts`; one subfolder `repositories/{name}/` with `{name}.repository.ts` + `{name}.types.ts` |
+| Refactor request | `references/refactor.md`: audit table → PLAN.md move table → one slice per commit → `check` + typecheck + tests; no behaviour change |
 | State management | Pinia `stores/` (NOT composables) |
 | Component entry | `Provider.vue` required in every folder |
 | DI tokens | Abstract class with `I` prefix: `IUserGateway` |
@@ -44,6 +46,7 @@ CleanSlice organizes code into **vertical slices** — self-contained feature mo
 - `typescript.md` — TypeScript standards (no-any, I prefix, Types suffix, import aliases)
 - `errors.md` — Error pattern (BaseError, domain errors, interceptor, no try/catch in controllers)
 - `reliability.md` — Map to the MCP architecture documents: transactions, reliable external operations, authorization context, migrations and evidence
+- `refactor.md` — Refactor workflow: canonical slice layout, `data/` smells → fixes, audit / plan / execute / verify, what a refactor must not touch
 
 ---
 
@@ -85,6 +88,12 @@ CleanSlice organizes code into **vertical slices** — self-contained feature mo
    - Questions about where errors belong or how they flow
    - **Trigger phrases:** "error", "exception", "throw", "not found", "catch", "BaseError"
 
+7. **Load `references/refactor.md` when:**
+   - Asked to refactor, restructure, reorganize or clean up an existing slice or the whole API/App
+   - A slice's `data/` has `gateways/`, `mappers/`, a flat `*.repository.ts`, or a repository over Prisma
+   - Reviewing whether existing code matches the canonical layout
+   - **Trigger phrases:** "refactor", "restructure", "reorganize", "clean up", "move to", "bring to standard", "audit", "data folder", "repositories folder"
+
 ---
 
 ## Critical Rules
@@ -115,11 +124,16 @@ api/src/slices/{slice}/             app/slices/{slice}/
 │   └── {slice}.gateway.ts          ├── components/
 ├── data/                           │   └── {slice}/
 │   ├── {slice}.gateway.ts          │       ├── Provider.vue    ← REQUIRED
-│   └── {slice}.mapper.ts           │       └── Layout.vue
-└── dtos/                           ├── stores/
-    ├── {slice}.dto.ts              │   └── {slice}.ts
-    └── create{Slice}.dto.ts        └── composables/
+│   ├── {slice}.mapper.ts           │       └── Layout.vue
+│   └── repositories/{name}/        ├── stores/
+│       ├── {name}.repository.ts    │   └── {slice}.ts
+│       └── {name}.types.ts         └── composables/
+└── dtos/
+    ├── {slice}.dto.ts
+    └── create{Slice}.dto.ts
 ```
+
+`data/` is flat for the slice's gateway and mapper and has exactly one subfolder, `repositories/`, with one folder per repository. No `data/gateways/`, no `data/mappers/`, no flat `data/repositories/x.repository.ts`.
 
 ---
 
@@ -130,6 +144,9 @@ api/src/slices/{slice}/             app/slices/{slice}/
 | Extra repository layer over Prisma | Gateway uses Prisma directly; independent adapters/capabilities may be repositories |
 | Domain directly imports an external SDK | Domain gateway contract → data gateway → independent SDK adapter |
 | `UserRepository` | `UserGateway` (Prisma IS the repository) |
+| `data/gateways/`, `data/mappers/` | `data/{slice}.gateway.ts`, `data/{slice}.mapper.ts` (flat) |
+| `data/repositories/stripe.repository.ts` | `data/repositories/stripe/stripe.repository.ts` + `stripe.types.ts` |
+| Repository importing `domain/` | Repository keeps SDK calls + own types; the gateway adapts to domain |
 | `@default(uuid())`, `cuid()`, `uuid()` for a primary key | `id String @id`; gateway: `formatId(USER_ID_PREFIX)` in `withIdRetry` |
 | `composables/useChat.ts` for state | `stores/chat.ts` |
 | `create-message.dto.ts` | `createMessage.dto.ts` |
